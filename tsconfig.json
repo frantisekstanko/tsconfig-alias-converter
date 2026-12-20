@@ -10,6 +10,7 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "moduleResolution": "bundler",
+    "types": ["node", "jest"],
     "resolveJsonModule": true
   },
   "include": ["**/*.ts"],
