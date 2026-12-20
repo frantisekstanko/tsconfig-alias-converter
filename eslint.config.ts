@@ -16,9 +16,6 @@ export default [
         tsconfigRootDir: import.meta.dirname,
       },
     },
-    rules: {
-      '@typescript-eslint/no-extraneous-class': 'off',
-    },
   },
   {
     files: ['tests/**/*.ts'],

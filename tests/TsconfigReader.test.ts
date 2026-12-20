@@ -19,6 +19,19 @@ describe('TsconfigReader', () => {
     }
   })
 
+  it('should read the paths from the injected loader', () => {
+    const loader = {
+      load: () => ({
+        paths: { '@/*': ['src/*'] },
+        pathsBaseDirectory: '/project',
+      }),
+    }
+
+    expect(new TsconfigReader(loader).readAliasConfigurations('any')).toEqual([
+      { path: path.resolve('/project', 'src'), prefix: '@' },
+    ])
+  })
+
   it('should read alias configurations from tsconfig.json', () => {
     const tsconfigContent = {
       compilerOptions: {
@@ -32,8 +45,9 @@ describe('TsconfigReader', () => {
 
     fs.writeFileSync(tsconfigPath, JSON.stringify(tsconfigContent), 'utf8')
 
-    const aliasConfigurations =
-      TsconfigReader.readAliasConfigurations(tsconfigPath)
+    const aliasConfigurations = new TsconfigReader().readAliasConfigurations(
+      tsconfigPath,
+    )
 
     expect(aliasConfigurations).toHaveLength(2)
     expect(aliasConfigurations[0].prefix).toBe('@')
@@ -51,8 +65,9 @@ describe('TsconfigReader', () => {
 
     fs.writeFileSync(tsconfigPath, JSON.stringify(tsconfigContent), 'utf8')
 
-    const aliasConfigurations =
-      TsconfigReader.readAliasConfigurations(tsconfigPath)
+    const aliasConfigurations = new TsconfigReader().readAliasConfigurations(
+      tsconfigPath,
+    )
 
     expect(aliasConfigurations).toHaveLength(0)
   })
@@ -69,8 +84,9 @@ describe('TsconfigReader', () => {
 
     fs.writeFileSync(tsconfigPath, JSON.stringify(tsconfigContent), 'utf8')
 
-    const aliasConfigurations =
-      TsconfigReader.readAliasConfigurations(tsconfigPath)
+    const aliasConfigurations = new TsconfigReader().readAliasConfigurations(
+      tsconfigPath,
+    )
 
     expect(aliasConfigurations).toEqual([
       { prefix: '@', path: path.join(tempDir, 'src') },
@@ -90,8 +106,9 @@ describe('TsconfigReader', () => {
 
     fs.writeFileSync(tsconfigPath, JSON.stringify(tsconfigContent), 'utf8')
 
-    const aliasConfigurations =
-      TsconfigReader.readAliasConfigurations(tsconfigPath)
+    const aliasConfigurations = new TsconfigReader().readAliasConfigurations(
+      tsconfigPath,
+    )
 
     expect(aliasConfigurations).toHaveLength(1)
     expect(aliasConfigurations[0].prefix).toBe('@Valid')
@@ -102,8 +119,9 @@ describe('TsconfigReader', () => {
 
     fs.writeFileSync(tsconfigPath, JSON.stringify(tsconfigContent), 'utf8')
 
-    const aliasConfigurations =
-      TsconfigReader.readAliasConfigurations(tsconfigPath)
+    const aliasConfigurations = new TsconfigReader().readAliasConfigurations(
+      tsconfigPath,
+    )
 
     expect(aliasConfigurations).toHaveLength(0)
   })
@@ -123,7 +141,7 @@ describe('TsconfigReader', () => {
       'utf8',
     )
 
-    expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
+    expect(new TsconfigReader().readAliasConfigurations(tsconfigPath)).toEqual([
       { prefix: '@', path: path.join(tempDir, 'src') },
     ])
   })
@@ -141,9 +159,9 @@ describe('TsconfigReader', () => {
       })
       writeConfig('tsconfig.json', { extends: './configs/base.json' })
 
-      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
-        { prefix: '@', path: path.join(tempDir, 'src') },
-      ])
+      expect(
+        new TsconfigReader().readAliasConfigurations(tsconfigPath),
+      ).toEqual([{ prefix: '@', path: path.join(tempDir, 'src') }])
     })
 
     it('should let the extending config replace inherited paths entirely', () => {
@@ -155,9 +173,9 @@ describe('TsconfigReader', () => {
         compilerOptions: { paths: { '@/*': ['src/*'] } },
       })
 
-      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
-        { prefix: '@', path: path.join(tempDir, 'src') },
-      ])
+      expect(
+        new TsconfigReader().readAliasConfigurations(tsconfigPath),
+      ).toEqual([{ prefix: '@', path: path.join(tempDir, 'src') }])
     })
 
     it('should resolve paths against an inherited baseUrl relative to the config that defines it', () => {
@@ -169,9 +187,9 @@ describe('TsconfigReader', () => {
         compilerOptions: { paths: { '@/*': ['*'] } },
       })
 
-      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
-        { prefix: '@', path: path.join(tempDir, 'src') },
-      ])
+      expect(
+        new TsconfigReader().readAliasConfigurations(tsconfigPath),
+      ).toEqual([{ prefix: '@', path: path.join(tempDir, 'src') }])
     })
 
     it('should let the extending config override an inherited baseUrl', () => {
@@ -183,9 +201,9 @@ describe('TsconfigReader', () => {
         compilerOptions: { baseUrl: './src' },
       })
 
-      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
-        { prefix: '@', path: path.join(tempDir, 'src') },
-      ])
+      expect(
+        new TsconfigReader().readAliasConfigurations(tsconfigPath),
+      ).toEqual([{ prefix: '@', path: path.join(tempDir, 'src') }])
     })
 
     it('should follow a chain of extended configs', () => {
@@ -195,9 +213,9 @@ describe('TsconfigReader', () => {
       writeConfig('configs/middle.json', { extends: './root.json' })
       writeConfig('tsconfig.json', { extends: './configs/middle.json' })
 
-      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
-        { prefix: '@', path: path.join(tempDir, 'src') },
-      ])
+      expect(
+        new TsconfigReader().readAliasConfigurations(tsconfigPath),
+      ).toEqual([{ prefix: '@', path: path.join(tempDir, 'src') }])
     })
 
     it('should merge an array of extended configs, later ones overriding earlier ones', () => {
@@ -212,9 +230,9 @@ describe('TsconfigReader', () => {
         extends: ['./base-url.json', './old-paths.json', './new-paths.json'],
       })
 
-      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
-        { prefix: '@', path: path.join(tempDir, 'src') },
-      ])
+      expect(
+        new TsconfigReader().readAliasConfigurations(tsconfigPath),
+      ).toEqual([{ prefix: '@', path: path.join(tempDir, 'src') }])
     })
 
     it('should add the .json extension when the extended path omits it', () => {
@@ -223,9 +241,9 @@ describe('TsconfigReader', () => {
       })
       writeConfig('tsconfig.json', { extends: './base' })
 
-      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
-        { prefix: '@', path: path.join(tempDir, 'src') },
-      ])
+      expect(
+        new TsconfigReader().readAliasConfigurations(tsconfigPath),
+      ).toEqual([{ prefix: '@', path: path.join(tempDir, 'src') }])
     })
 
     it('should follow an absolute extended path', () => {
@@ -234,9 +252,9 @@ describe('TsconfigReader', () => {
       })
       writeConfig('tsconfig.json', { extends: basePath })
 
-      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
-        { prefix: '@', path: path.join(tempDir, 'src') },
-      ])
+      expect(
+        new TsconfigReader().readAliasConfigurations(tsconfigPath),
+      ).toEqual([{ prefix: '@', path: path.join(tempDir, 'src') }])
     })
 
     describe('from a package', () => {
@@ -257,27 +275,27 @@ describe('TsconfigReader', () => {
           extends: '@scope/base/tsconfig.json',
         })
 
-        expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual(
-          packageAlias('@scope/base'),
-        )
+        expect(
+          new TsconfigReader().readAliasConfigurations(tsconfigPath),
+        ).toEqual(packageAlias('@scope/base'))
       })
 
       it('should follow the tsconfig.json at the root of a package', () => {
         writeConfig('node_modules/shared-config/tsconfig.json', sharedPaths)
         writeConfig('tsconfig.json', { extends: 'shared-config' })
 
-        expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual(
-          packageAlias('shared-config'),
-        )
+        expect(
+          new TsconfigReader().readAliasConfigurations(tsconfigPath),
+        ).toEqual(packageAlias('shared-config'))
       })
 
       it('should add the .json extension to a file inside a package', () => {
         writeConfig('node_modules/shared-config/strict.json', sharedPaths)
         writeConfig('tsconfig.json', { extends: 'shared-config/strict' })
 
-        expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual(
-          packageAlias('shared-config'),
-        )
+        expect(
+          new TsconfigReader().readAliasConfigurations(tsconfigPath),
+        ).toEqual(packageAlias('shared-config'))
       })
 
       it('should report a package that cannot be found', () => {
@@ -286,7 +304,7 @@ describe('TsconfigReader', () => {
         })
 
         expect(() =>
-          TsconfigReader.readAliasConfigurations(tsconfigPath),
+          new TsconfigReader().readAliasConfigurations(tsconfigPath),
         ).toThrow(
           `Cannot find "no-such-tsconfig-package/tsconfig.json" extended by ${tsconfigPath}`,
         )
@@ -297,7 +315,7 @@ describe('TsconfigReader', () => {
       writeConfig('tsconfig.json', { extends: './missing.json' })
 
       expect(() =>
-        TsconfigReader.readAliasConfigurations(tsconfigPath),
+        new TsconfigReader().readAliasConfigurations(tsconfigPath),
       ).toThrow(`Cannot find "./missing.json" extended by ${tsconfigPath}`)
     })
 
@@ -306,7 +324,7 @@ describe('TsconfigReader', () => {
       writeConfig('tsconfig.json', { extends: './a.json' })
 
       expect(() =>
-        TsconfigReader.readAliasConfigurations(tsconfigPath),
+        new TsconfigReader().readAliasConfigurations(tsconfigPath),
       ).toThrow(
         `Circular extends: ${tsconfigPath} -> ${path.join(tempDir, 'a.json')} -> ${tsconfigPath}`,
       )

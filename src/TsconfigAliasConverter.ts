@@ -1,29 +1,20 @@
 import * as path from 'node:path'
-import { TsconfigReader } from './TsconfigReader.js'
-import { ImportRewriter } from './ImportRewriter.js'
-import { FileProcessor } from './FileProcessor.js'
+import type { FileProcessor } from './FileProcessor.js'
+
+export interface ConversionResult {
+  modifiedCount: number
+  totalCount: number
+}
 
 export class TsconfigAliasConverter {
-  static processFiles(
-    filePaths: string[],
-    tsconfigPath: string,
-    dryRun: boolean,
-  ): { modifiedCount: number; totalCount: number } {
-    const aliasConfigurations =
-      TsconfigReader.readAliasConfigurations(tsconfigPath)
+  constructor(
+    private readonly fileProcessor: Pick<FileProcessor, 'processFile'>,
+  ) {}
 
-    const importRewriter = new ImportRewriter(aliasConfigurations)
-
-    const fileProcessor = new FileProcessor(importRewriter, dryRun)
-
-    let modifiedCount = 0
-
-    for (const file of filePaths) {
-      const absolutePath = path.isAbsolute(file) ? file : path.resolve(file)
-      if (fileProcessor.processFile(absolutePath)) {
-        modifiedCount++
-      }
-    }
+  processFiles(filePaths: string[]): ConversionResult {
+    const modifiedCount = filePaths.filter((filePath) =>
+      this.fileProcessor.processFile(path.resolve(filePath)),
+    ).length
 
     return {
       modifiedCount,

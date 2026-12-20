@@ -68,32 +68,39 @@ Run `npx tsconfig-alias-converter --help` for all options.
 ### Programmatic API
 
 ```typescript
-import { TsconfigAliasConverter } from '@frantisekstanko/tsconfig-alias-converter'
+import { createConverter } from '@frantisekstanko/tsconfig-alias-converter'
 
-const result = TsconfigAliasConverter.processFiles(
-  ['src/file1.ts', 'src/file2.ts'],
-  './tsconfig.json',
-)
+const converter = createConverter({
+  tsconfigPath: './tsconfig.json',
+  dryRun: false,
+})
+const result = converter.processFiles(['src/file1.ts', 'src/file2.ts'])
 
 console.log(`Modified ${result.modifiedCount} of ${result.totalCount} files`)
 ```
 
 ### Advanced Usage
 
-Use individual components for more control:
+Wire the components yourself for more control:
 
 ```typescript
 import {
   TsconfigReader,
   ImportRewriter,
   FileProcessor,
+  TsconfigAliasConverter,
 } from '@frantisekstanko/tsconfig-alias-converter'
 
-const aliasConfigs = TsconfigReader.readAliasConfigurations('./tsconfig.json')
+const aliasConfigs = new TsconfigReader().readAliasConfigurations(
+  './tsconfig.json',
+)
 const rewriter = new ImportRewriter(aliasConfigs)
-const processor = new FileProcessor(rewriter)
+const processor = new FileProcessor(rewriter, false)
 
 const wasModified = processor.processFile('./src/example.ts')
+const result = new TsconfigAliasConverter(processor).processFiles([
+  './src/example.ts',
+])
 ```
 
 ## How It Works
@@ -161,22 +168,35 @@ npx husky add .husky/pre-commit "npm run fix-imports"
 
 ## API
 
-### `TsconfigAliasConverter.processFiles(filePaths, tsconfigPath?)`
+### `createConverter(options)`
 
-Process multiple files and convert their imports.
+Build a `TsconfigAliasConverter` from a tsconfig.
 
-- `filePaths`: Array of file paths to process
-- `tsconfigPath`: Optional path to tsconfig.json (defaults to `./tsconfig.json`)
+- `options.tsconfigPath`: path to the tsconfig to read the aliases from
+- `options.dryRun`: `true` to only count the files that need changes,
+  `false` to rewrite them
+- Returns: `TsconfigAliasConverter`
+- Throws when the tsconfig cannot be read
+
+### `new TsconfigAliasConverter(fileProcessor)`
+
+#### `processFiles(filePaths)`
+
+Process every file with the given `FileProcessor`.
+
+- `filePaths`: file paths, relative to the working directory or absolute
 - Returns: `{ modifiedCount: number, totalCount: number }`
 
-### `TsconfigReader.readAliasConfigurations(tsconfigPath)`
+### `new TsconfigReader()`
 
-Read and parse path alias configurations from tsconfig.json.
+#### `readAliasConfigurations(tsconfigPath)`
 
-- `tsconfigPath`: Path to tsconfig.json
-- Returns: `AliasConfiguration[]`
+Read the path aliases of a tsconfig, following `extends`.
 
-### `ImportRewriter`
+- `tsconfigPath`: path to the tsconfig
+- Returns: `AliasConfiguration[]`, each `{ prefix: string, path: string }`
+
+### `new ImportRewriter(aliasConfigurations)`
 
 Rewrite imports in file content.
 
@@ -188,12 +208,13 @@ const { modified, content } = rewriter.rewriteImportsInFile(
 )
 ```
 
-### `FileProcessor`
+### `new FileProcessor(importRewriter, dryRun)`
 
-Process files on disk.
+Process files on disk. With `dryRun` set to `true`, files are only checked,
+never written.
 
 ```typescript
-const processor = new FileProcessor(importRewriter)
+const processor = new FileProcessor(importRewriter, false)
 const wasModified = processor.processFile(filePath)
 ```
 

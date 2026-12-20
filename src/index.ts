@@ -1,4 +1,7 @@
+export { createConverter } from './createConverter.js'
+export type { ConverterOptions } from './createConverter.js'
 export { TsconfigAliasConverter } from './TsconfigAliasConverter.js'
+export type { ConversionResult } from './TsconfigAliasConverter.js'
 export { TsconfigReader } from './TsconfigReader.js'
 export { ImportRewriter } from './ImportRewriter.js'
 export { FileProcessor } from './FileProcessor.js'
