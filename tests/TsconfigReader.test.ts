@@ -72,9 +72,9 @@ describe('TsconfigReader', () => {
     const aliasConfigurations =
       TsconfigReader.readAliasConfigurations(tsconfigPath)
 
-    expect(aliasConfigurations).toHaveLength(1)
-    expect(aliasConfigurations[0].prefix).toBe('@')
-    expect(aliasConfigurations[0].path).toContain('src')
+    expect(aliasConfigurations).toEqual([
+      { prefix: '@', path: path.join(tempDir, 'src') },
+    ])
   })
 
   it('should skip aliases with empty target paths', () => {

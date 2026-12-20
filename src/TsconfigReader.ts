@@ -32,7 +32,7 @@ export class TsconfigReader {
       }
 
       const prefix = aliasPattern.replace(/\/\*$/, '')
-      const targetPath = targetPaths[0].replace(/\/\*$/, '')
+      const targetPath = targetPaths[0].replace(/\*$/, '')
       const absolutePath = path.resolve(absoluteBaseUrl, targetPath)
 
       aliasConfigurations.push({
