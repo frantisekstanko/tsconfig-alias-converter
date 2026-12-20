@@ -1,5 +1,6 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+import { JsoncParser } from './JsoncParser.js'
 
 export interface AliasConfiguration {
   path: string
@@ -12,7 +13,7 @@ export class TsconfigReader {
 
     const tsconfigContent = fs.readFileSync(absoluteTsconfigPath, 'utf8')
 
-    const tsconfig = JSON.parse(tsconfigContent) as {
+    const tsconfig = new JsoncParser().parse(tsconfigContent) as {
       compilerOptions?: { baseUrl?: string; paths?: Record<string, string[]> }
     }
 
