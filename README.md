@@ -29,17 +29,41 @@ npm install --save-dev @frantisekstanko/tsconfig-alias-converter
 
 ### CLI
 
-Convert imports in specific files:
+Check which files need fixing. Nothing is written:
 
 ```bash
-npx tsconfig-alias-converter src/**/*.ts
+npx tsconfig-alias-converter src/
 ```
 
-Specify a custom tsconfig path:
+Fix them:
 
 ```bash
-npx tsconfig-alias-converter src/**/*.ts --tsconfig=./tsconfig.build.json
+npx tsconfig-alias-converter src/ --write
 ```
+
+A pattern can be a file, a directory (ending in `/`, or `.` for the current
+one: every `.ts` and `.tsx` file below it, skipping `node_modules`) or a quoted
+glob:
+
+```bash
+npx tsconfig-alias-converter 'src/**/*.ts' 'tests/**/*.ts' --write
+```
+
+Read the aliases from another tsconfig:
+
+```bash
+npx tsconfig-alias-converter src/ --tsconfig ./tsconfig.build.json
+```
+
+Run `npx tsconfig-alias-converter --help` for all options.
+
+#### Exit codes
+
+| Code | Meaning                                                      |
+| ---- | ------------------------------------------------------------ |
+| `0`  | All imports are correct, or the files were fixed (`--write`) |
+| `1`  | Some files need fixing (without `--write`)                   |
+| `2`  | Usage or runtime error, such as a missing tsconfig           |
 
 ### Programmatic API
 
@@ -113,7 +137,8 @@ of `src/components/Button.js` becomes `@components/Button.js`.
 ```json
 {
   "scripts": {
-    "fix-imports": "tsconfig-alias-converter src/**/*.ts tests/**/*.ts"
+    "check-imports": "tsconfig-alias-converter src/ tests/",
+    "fix-imports": "tsconfig-alias-converter src/ tests/ --write"
   }
 }
 ```
@@ -129,7 +154,7 @@ npx husky add .husky/pre-commit "npm run fix-imports"
 ```json
 {
   "lint-staged": {
-    "*.ts": ["tsconfig-alias-converter"]
+    "*.ts": ["tsconfig-alias-converter --write"]
   }
 }
 ```
