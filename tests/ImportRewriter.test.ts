@@ -236,4 +236,16 @@ const x = 42
       "import { a } from '@/utils/a.js'\nconst fixture = `\nimport { b } from '../utils/b.js'\n`\n",
     )
   })
+  it('should convert side-effect imports', () => {
+    const filePath = path.resolve(__dirname, '../src/foo/bar.ts')
+    const fileContent = `import '../polyfills/fetch.js'\n`
+
+    const { modified, content } = importRewriter.rewriteImportsInFile(
+      filePath,
+      fileContent,
+    )
+
+    expect(modified).toBe(true)
+    expect(content).toBe(`import '@/polyfills/fetch.js'\n`)
+  })
 })

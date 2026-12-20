@@ -33,6 +33,15 @@ describe('ModuleSpecifierScanner', () => {
     expect(specifierValues(source)).toEqual(['./a.js'])
   })
 
+  it.each([
+    ['plain', `import './a.js'`],
+    ['without a space', `import"./a.js"`],
+    ['with a comment', `import /* polyfill */ './a.js'`],
+    ['with import attributes', `import './a.js' with { type: 'css' }`],
+  ])('should find a %s side-effect import', (_, source) => {
+    expect(specifierValues(source)).toEqual(['./a.js'])
+  })
+
   it('should find an import with a line comment before from', () => {
     expect(specifierValues(`import a // comment\nfrom './a.js'`)).toEqual([
       './a.js',

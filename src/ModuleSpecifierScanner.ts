@@ -56,6 +56,10 @@ export class ModuleSpecifierScanner {
   ): number {
     let cursor = this.skipTrivia(source, position)
 
+    if (QUOTES.has(source[cursor])) {
+      return this.recordSpecifier(source, cursor, specifiers)
+    }
+
     while (cursor < source.length) {
       if (this.isFromBeforeSpecifier(source, cursor)) {
         return this.recordSpecifier(
