@@ -1,4 +1,4 @@
-import * as path from 'node:path'
+import { AliasResolver } from './AliasResolver.js'
 import type { AliasConfiguration } from './TsconfigReader.js'
 
 interface ImportStatement {
@@ -7,13 +7,10 @@ interface ImportStatement {
 }
 
 export class ImportRewriter {
-  private readonly aliasConfigurations: AliasConfiguration[]
+  private readonly aliasResolver: AliasResolver
 
   constructor(aliasConfigurations: AliasConfiguration[]) {
-    this.aliasConfigurations = [...aliasConfigurations].sort(
-      (first, second) =>
-        path.resolve(second.path).length - path.resolve(first.path).length,
-    )
+    this.aliasResolver = new AliasResolver(aliasConfigurations)
   }
 
   rewriteImportsInFile(
@@ -42,12 +39,10 @@ export class ImportRewriter {
       }
 
       const { prefix, importPath, suffix } = parsed
-      const { path: finalPath, wasConverted } = this.convertRelativeToAlias(
-        importPath,
-        filePath,
-      )
+      const aliasPath = this.aliasResolver.resolve(importPath, filePath)
+      const finalPath = aliasPath ?? importPath
 
-      if (wasConverted) {
+      if (aliasPath !== undefined) {
         anyModified = true
       }
 
@@ -154,43 +149,6 @@ export class ImportRewriter {
 
     const [, prefix, importPath, suffix] = match
     return { prefix, importPath, suffix }
-  }
-
-  private convertRelativeToAlias(
-    importPath: string,
-    filePath: string,
-  ): { path: string; wasConverted: boolean } {
-    const isRelativeImport =
-      importPath.startsWith('./') || importPath.startsWith('../')
-
-    if (!isRelativeImport) {
-      return { path: importPath, wasConverted: false }
-    }
-
-    const sourceDir = path.dirname(filePath)
-    const absoluteImportPath = path.resolve(sourceDir, importPath)
-
-    for (const { path: aliasPath, prefix: aliasPrefix } of this
-      .aliasConfigurations) {
-      const absoluteAliasPath = path.resolve(aliasPath)
-      const isWithinAliasPath = absoluteImportPath.startsWith(
-        absoluteAliasPath + path.sep,
-      )
-
-      if (isWithinAliasPath) {
-        const relativePath = path.relative(
-          absoluteAliasPath,
-          absoluteImportPath,
-        )
-        const aliasImportPath = `${aliasPrefix}/${relativePath}`.replace(
-          /\\/g,
-          '/',
-        )
-        return { path: aliasImportPath, wasConverted: true }
-      }
-    }
-
-    return { path: importPath, wasConverted: false }
   }
 
   private reconstructFile(
