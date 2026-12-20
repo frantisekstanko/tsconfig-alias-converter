@@ -11,7 +11,9 @@ Convert relative imports to TypeScript path aliases automatically, based on your
 
 ## Features
 
-- 🎯 **Zero configuration** - Reads path aliases directly from `tsconfig.json`
+- 🎯 **Zero configuration** - Reads path aliases directly from `tsconfig.json`,
+  comments and trailing commas included, following `extends` into local files,
+  arrays of configs and packages such as `@tsconfig/node22`
 - 🚀 **CLI tool** - Easy to integrate into your workflow
 - 📦 **Programmatic API** - Use it in your own tools
 - 🔒 **Type-safe** - Full TypeScript support
