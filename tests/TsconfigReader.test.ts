@@ -200,6 +200,23 @@ describe('TsconfigReader', () => {
       ])
     })
 
+    it('should merge an array of extended configs, later ones overriding earlier ones', () => {
+      writeConfig('base-url.json', { compilerOptions: { baseUrl: './src' } })
+      writeConfig('old-paths.json', {
+        compilerOptions: { paths: { '@old/*': ['old/*'] } },
+      })
+      writeConfig('new-paths.json', {
+        compilerOptions: { paths: { '@/*': ['*'] } },
+      })
+      writeConfig('tsconfig.json', {
+        extends: ['./base-url.json', './old-paths.json', './new-paths.json'],
+      })
+
+      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
+        { prefix: '@', path: path.join(tempDir, 'src') },
+      ])
+    })
+
     it('should add the .json extension when the extended path omits it', () => {
       writeConfig('base.json', {
         compilerOptions: { paths: { '@/*': ['src/*'] } },

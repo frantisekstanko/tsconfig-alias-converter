@@ -8,7 +8,7 @@ export interface PathMapping {
 }
 
 interface TsconfigFile {
-  extends?: string
+  extends?: string | string[]
   compilerOptions?: { baseUrl?: string; paths?: Record<string, string[]> }
 }
 
@@ -59,11 +59,23 @@ export class TsconfigLoader {
     configPath: string,
     chain: string[],
   ): InheritedOptions {
-    if (config.extends === undefined) {
-      return {}
-    }
+    const specifiers = [config.extends ?? []].flat()
 
-    const extendedPath = this.resolveExtended(config.extends, configPath)
+    return specifiers.reduce<InheritedOptions>(
+      (inherited, specifier) => ({
+        ...inherited,
+        ...this.loadExtendedSpecifier(specifier, configPath, chain),
+      }),
+      {},
+    )
+  }
+
+  private loadExtendedSpecifier(
+    specifier: string,
+    configPath: string,
+    chain: string[],
+  ): InheritedOptions {
+    const extendedPath = this.resolveExtended(specifier, configPath)
 
     if (extendedPath === undefined) {
       return {}
