@@ -179,4 +179,19 @@ const x = 42
     expect(modified).toBe(false)
     expect(content).toBe(fileContent)
   })
+  it('should prefer the most specific alias regardless of configuration order', () => {
+    const rewriter = new ImportRewriter([
+      { path: path.resolve(__dirname, '../src'), prefix: '@' },
+      {
+        path: path.resolve(__dirname, '../src/components'),
+        prefix: '@components',
+      },
+    ])
+    const filePath = path.resolve(__dirname, '../src/main.ts')
+    const fileContent = `import { Button } from './components/Button.js'\n`
+
+    const { content } = rewriter.rewriteImportsInFile(filePath, fileContent)
+
+    expect(content).toBe(`import { Button } from '@components/Button.js'\n`)
+  })
 })

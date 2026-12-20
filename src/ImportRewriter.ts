@@ -7,7 +7,14 @@ interface ImportStatement {
 }
 
 export class ImportRewriter {
-  constructor(private readonly aliasConfigurations: AliasConfiguration[]) {}
+  private readonly aliasConfigurations: AliasConfiguration[]
+
+  constructor(aliasConfigurations: AliasConfiguration[]) {
+    this.aliasConfigurations = [...aliasConfigurations].sort(
+      (first, second) =>
+        path.resolve(second.path).length - path.resolve(first.path).length,
+    )
+  }
 
   rewriteImportsInFile(
     filePath: string,
