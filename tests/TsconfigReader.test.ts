@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { TsconfigReader } from '../src/TsconfigReader'
 import * as fs from 'node:fs'
 import * as path from 'node:path'

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { ImportRewriter } from '../src/ImportRewriter'
 import type { AliasConfiguration } from '../src/TsconfigReader'
 import * as path from 'node:path'
