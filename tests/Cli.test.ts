@@ -161,4 +161,58 @@ describe('Cli', () => {
       `import { helper } from '@/utils.js'\n`,
     )
   })
+  it('should reject an unknown option with exit code 2', () => {
+    const run = runCli(['src/', '--wirte'])
+
+    expect(run.exitCode).toBe(2)
+    expect(run.errors[0]).toMatch(/^error: Unknown option '--wirte'/)
+    expect(run.errors[1]).toMatch(/^Usage: /)
+    expect(readFile('src/feature/needsFix.ts')).toBe(
+      `import { helper } from '../utils.js'\n`,
+    )
+  })
+
+  it('should reject --tsconfig without a value with exit code 2', () => {
+    const run = runCli(['src/', '--tsconfig'])
+
+    expect(run.exitCode).toBe(2)
+    expect(run.errors[0]).toMatch(/^error: Option '--tsconfig <value>'/)
+  })
+
+  it('should reject options without file patterns with exit code 2', () => {
+    const run = runCli(['--write'])
+
+    expect(run.exitCode).toBe(2)
+    expect(run.errors).toEqual([
+      'Usage: tsconfig-alias-converter <file1> [file2] [...] [--tsconfig=path/to/tsconfig.json] [--write]',
+    ])
+  })
+
+  it('should accept the tsconfig path as a separate argument', () => {
+    fs.rmSync(path.join(tempDir, 'tsconfig.json'))
+    writeTsconfig('config/tsconfig.custom.json')
+    writeFile('config/src/utils.ts', `export const helper = 1\n`)
+    writeFile(
+      'config/src/feature/needsFix.ts',
+      `import { helper } from '../utils.js'\n`,
+    )
+
+    const run = runCli([
+      'config/src/feature/needsFix.ts',
+      '--tsconfig',
+      'config/tsconfig.custom.json',
+      '--write',
+    ])
+
+    expect(run.logs).toEqual(['Fixed imports in 1 of 1 files'])
+  })
+
+  it('should treat arguments after -- as file patterns', () => {
+    writeFile('-odd.ts', `import { helper } from './src/utils.js'\n`)
+
+    const run = runCli(['--write', '--', '-odd.ts'])
+
+    expect(run.logs).toEqual(['Fixed imports in 1 of 1 files'])
+    expect(readFile('-odd.ts')).toBe(`import { helper } from '@/utils.js'\n`)
+  })
 })
