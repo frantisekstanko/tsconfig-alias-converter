@@ -1,5 +1,5 @@
-import * as fs from 'node:fs'
 import * as path from 'node:path'
+import { TsconfigLoader } from './TsconfigLoader.js'
 
 export interface AliasConfiguration {
   path: string
@@ -8,20 +8,9 @@ export interface AliasConfiguration {
 
 export class TsconfigReader {
   static readAliasConfigurations(tsconfigPath: string): AliasConfiguration[] {
-    const absoluteTsconfigPath = path.resolve(tsconfigPath)
-
-    const tsconfigContent = fs.readFileSync(absoluteTsconfigPath, 'utf8')
-
-    const tsconfig = JSON.parse(tsconfigContent) as {
-      compilerOptions?: { baseUrl?: string; paths?: Record<string, string[]> }
-    }
-
-    const baseUrl = tsconfig.compilerOptions?.baseUrl ?? './'
-
-    const paths = tsconfig.compilerOptions?.paths ?? {}
-
-    const tsconfigDir = path.dirname(absoluteTsconfigPath)
-    const absoluteBaseUrl = path.resolve(tsconfigDir, baseUrl)
+    const { paths, pathsBaseDirectory } = new TsconfigLoader().load(
+      tsconfigPath,
+    )
 
     const aliasConfigurations: AliasConfiguration[] = []
 
@@ -31,8 +20,8 @@ export class TsconfigReader {
       }
 
       const prefix = aliasPattern.replace(/\/\*$/, '')
-      const targetPath = targetPaths[0].replace(/\/\*$/, '')
-      const absolutePath = path.resolve(absoluteBaseUrl, targetPath)
+      const targetPath = targetPaths[0].replace(/\*$/, '')
+      const absolutePath = path.resolve(pathsBaseDirectory, targetPath)
 
       aliasConfigurations.push({
         path: absolutePath,
