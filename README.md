@@ -100,6 +100,10 @@ import { helper } from '@/utils/helper.js'
 import { config } from '@/config.js'
 ```
 
+When an import falls under more than one alias, the most specific one wins:
+with both `@/*` → `src/*` and `@components/*` → `src/components/*`, an import
+of `src/components/Button.js` becomes `@components/Button.js`.
+
 ## Integration
 
 ### With package.json scripts
