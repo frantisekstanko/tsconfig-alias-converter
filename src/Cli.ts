@@ -1,7 +1,10 @@
 import { glob } from 'glob'
 import * as path from 'node:path'
 import { parseArgs } from 'node:util'
+import { FileProcessor } from './FileProcessor.js'
+import { ImportRewriter } from './ImportRewriter.js'
 import { TsconfigAliasConverter } from './TsconfigAliasConverter.js'
+import { TsconfigReader } from './TsconfigReader.js'
 
 export interface CliOutput {
   log(message: string): void
@@ -70,11 +73,16 @@ export class Cli {
   }
 
   private convert(cliArguments: CliArguments): number {
-    const { modifiedCount, totalCount } = TsconfigAliasConverter.processFiles(
-      this.expandPatterns(cliArguments.patterns),
+    const aliasConfigurations = new TsconfigReader().readAliasConfigurations(
       cliArguments.tsconfigPath,
+    )
+    const fileProcessor = new FileProcessor(
+      new ImportRewriter(aliasConfigurations),
       !cliArguments.write,
     )
+    const { modifiedCount, totalCount } = new TsconfigAliasConverter(
+      fileProcessor,
+    ).processFiles(this.expandPatterns(cliArguments.patterns))
 
     if (cliArguments.write) {
       this.output.log(
