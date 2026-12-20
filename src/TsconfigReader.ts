@@ -7,10 +7,15 @@ export interface AliasConfiguration {
 }
 
 export class TsconfigReader {
-  static readAliasConfigurations(tsconfigPath: string): AliasConfiguration[] {
-    const { paths, pathsBaseDirectory } = new TsconfigLoader().load(
-      tsconfigPath,
-    )
+  constructor(
+    private readonly loader: Pick<
+      TsconfigLoader,
+      'load'
+    > = new TsconfigLoader(),
+  ) {}
+
+  readAliasConfigurations(tsconfigPath: string): AliasConfiguration[] {
+    const { paths, pathsBaseDirectory } = this.loader.load(tsconfigPath)
 
     const aliasConfigurations: AliasConfiguration[] = []
 

@@ -9,8 +9,9 @@ export class TsconfigAliasConverter {
     tsconfigPath: string,
     dryRun: boolean,
   ): { modifiedCount: number; totalCount: number } {
-    const aliasConfigurations =
-      TsconfigReader.readAliasConfigurations(tsconfigPath)
+    const aliasConfigurations = new TsconfigReader().readAliasConfigurations(
+      tsconfigPath,
+    )
 
     const importRewriter = new ImportRewriter(aliasConfigurations)
 
