@@ -1,4 +1,5 @@
 import { glob } from 'glob'
+import * as path from 'node:path'
 import { parseArgs } from 'node:util'
 import { TsconfigAliasConverter } from './TsconfigAliasConverter.js'
 
@@ -124,16 +125,22 @@ export class Cli {
   }
 
   private expandPatterns(patterns: string[]): string[] {
-    return patterns.flatMap((pattern) => {
-      if (pattern === '.' || pattern.endsWith('/')) {
-        const directory = pattern === '.' ? './' : pattern
-        return glob.sync(`${directory}**/*.{ts,tsx}`, {
-          ignore: ['**/node_modules/**'],
-        })
-      }
+    const absolutePaths = patterns
+      .flatMap((pattern) => this.expandPattern(pattern))
+      .map((file) => path.resolve(file))
 
-      const matches = glob.sync(pattern)
-      return matches.length > 0 ? matches : [pattern]
-    })
+    return [...new Set(absolutePaths)]
+  }
+
+  private expandPattern(pattern: string): string[] {
+    if (pattern === '.' || pattern.endsWith('/')) {
+      const directory = pattern === '.' ? './' : pattern
+      return glob.sync(`${directory}**/*.{ts,tsx}`, {
+        ignore: ['**/node_modules/**'],
+      })
+    }
+
+    const matches = glob.sync(pattern)
+    return matches.length > 0 ? matches : [pattern]
   }
 }

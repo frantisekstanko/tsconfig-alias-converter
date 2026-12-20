@@ -267,4 +267,25 @@ describe('Cli', () => {
     expect(run.errors).toHaveLength(1)
     expect(run.errors[0]).toMatch(/^error: ENOENT: .*missing\.ts/)
   })
+  it.each([
+    [
+      'a directory and a file inside it',
+      ['src/', 'src/feature/needsFix.ts'],
+      '1/3',
+    ],
+    [
+      'two spellings of the same file',
+      ['src/feature/needsFix.ts', './src/feature/needsFix.ts'],
+      '1/1',
+    ],
+  ])(
+    'should count each file once when patterns overlap: %s',
+    (_, patterns, counts) => {
+      const run = runCli(patterns)
+
+      expect(run.logs).toEqual([
+        `${counts} files need fixing (use --write to apply fixes)`,
+      ])
+    },
+  )
 })
