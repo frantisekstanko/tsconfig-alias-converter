@@ -67,7 +67,8 @@ describe('Cli', () => {
 
     expect(run.exitCode).toBe(2)
     expect(run.errors).toEqual([
-      'Usage: tsconfig-alias-converter <file1> [file2] [...] [--tsconfig=path/to/tsconfig.json] [--write]',
+      'Usage: tsconfig-alias-converter [--write] [--tsconfig <path>] <pattern...>',
+      'Run tsconfig-alias-converter --help for details.',
     ])
   })
 
@@ -184,7 +185,8 @@ describe('Cli', () => {
 
     expect(run.exitCode).toBe(2)
     expect(run.errors).toEqual([
-      'Usage: tsconfig-alias-converter <file1> [file2] [...] [--tsconfig=path/to/tsconfig.json] [--write]',
+      'Usage: tsconfig-alias-converter [--write] [--tsconfig <path>] <pattern...>',
+      'Run tsconfig-alias-converter --help for details.',
     ])
   })
 
@@ -214,5 +216,30 @@ describe('Cli', () => {
 
     expect(run.logs).toEqual(['Fixed imports in 1 of 1 files'])
     expect(readFile('-odd.ts')).toBe(`import { helper } from '@/utils.js'\n`)
+  })
+  it.each([['--help'], ['-h']])(
+    'should print help to stdout and exit with 0 for %s',
+    (flag) => {
+      const run = runCli([flag])
+
+      expect(run.exitCode).toBe(0)
+      expect(run.errors).toEqual([])
+      expect(run.logs).toHaveLength(1)
+      expect(run.logs[0]).toMatch(
+        /^Usage: tsconfig-alias-converter \[--write\] \[--tsconfig <path>\] <pattern\.\.\.>\n/,
+      )
+      expect(run.logs[0]).toContain('--write')
+      expect(run.logs[0]).toContain('--tsconfig <path>')
+      expect(run.logs[0]).toContain('Exit codes:')
+    },
+  )
+
+  it('should print help without processing files when patterns are given too', () => {
+    const run = runCli(['src/', '--write', '--help'])
+
+    expect(run.exitCode).toBe(0)
+    expect(readFile('src/feature/needsFix.ts')).toBe(
+      `import { helper } from '../utils.js'\n`,
+    )
   })
 })

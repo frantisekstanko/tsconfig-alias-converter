@@ -20,7 +20,8 @@ describe('TsconfigAliasConverterCli', () => {
 
     expect(process.exitCode).toBe(2)
     expect(errors).toEqual([
-      'Usage: tsconfig-alias-converter <file1> [file2] [...] [--tsconfig=path/to/tsconfig.json] [--write]',
+      'Usage: tsconfig-alias-converter [--write] [--tsconfig <path>] <pattern...>',
+      'Run tsconfig-alias-converter --help for details.',
     ])
   })
 })
