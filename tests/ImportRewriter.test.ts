@@ -151,4 +151,32 @@ const x = 42
     expect(modified).toBe(false)
     expect(content).toBe(fileContent)
   })
+  it('should not convert imports from a sibling directory sharing the alias path as a name prefix', () => {
+    const rewriter = new ImportRewriter([
+      { path: path.resolve(__dirname, '../src/app'), prefix: '@app' },
+    ])
+    const filePath = path.resolve(__dirname, '../src/main.ts')
+    const fileContent = `import { a } from './application/a.js'\n`
+
+    const { modified, content } = rewriter.rewriteImportsInFile(
+      filePath,
+      fileContent,
+    )
+
+    expect(modified).toBe(false)
+    expect(content).toBe(fileContent)
+  })
+
+  it('should not convert an import of the alias directory itself', () => {
+    const filePath = path.resolve(__dirname, '../src/foo/bar.ts')
+    const fileContent = `import * as root from '../'\n`
+
+    const { modified, content } = importRewriter.rewriteImportsInFile(
+      filePath,
+      fileContent,
+    )
+
+    expect(modified).toBe(false)
+    expect(content).toBe(fileContent)
+  })
 })

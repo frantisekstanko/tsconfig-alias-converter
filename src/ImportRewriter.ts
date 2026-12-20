@@ -166,7 +166,9 @@ export class ImportRewriter {
     for (const { path: aliasPath, prefix: aliasPrefix } of this
       .aliasConfigurations) {
       const absoluteAliasPath = path.resolve(aliasPath)
-      const isWithinAliasPath = absoluteImportPath.startsWith(absoluteAliasPath)
+      const isWithinAliasPath = absoluteImportPath.startsWith(
+        absoluteAliasPath + path.sep,
+      )
 
       if (isWithinAliasPath) {
         const relativePath = path.relative(
