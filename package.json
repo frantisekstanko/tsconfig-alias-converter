@@ -76,5 +76,9 @@
   },
   "dependencies": {
     "glob": "^15.0.9"
+  },
+  "overrides": {
+    "glob": "$glob",
+    "minimatch": "^11.0.19"
   }
 }
