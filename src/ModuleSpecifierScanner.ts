@@ -12,6 +12,7 @@ interface QuotedString {
 const IDENTIFIER_CHARACTER = /[\p{ID_Continue}$\u200C\u200D]/u
 const WHITESPACE = /\s/
 const QUOTES = new Set(["'", '"'])
+const STATEMENT_KEYWORDS = new Set(['import', 'export'])
 
 export class ModuleSpecifierScanner {
   scan(source: string): ModuleSpecifier[] {
@@ -41,12 +42,17 @@ export class ModuleSpecifierScanner {
     }
 
     const wordEnd = this.skipIdentifier(source, position)
+    const word = source.slice(position, wordEnd)
 
-    if (source.slice(position, wordEnd) !== 'import') {
-      return wordEnd
+    if (word === 'import') {
+      return this.scanImportClause(source, wordEnd, specifiers)
     }
 
-    return this.scanImportClause(source, wordEnd, specifiers)
+    if (word === 'export') {
+      return this.scanExportClause(source, wordEnd, specifiers)
+    }
+
+    return wordEnd
   }
 
   private scanImportClause(
@@ -54,11 +60,48 @@ export class ModuleSpecifierScanner {
     position: number,
     specifiers: ModuleSpecifier[],
   ): number {
-    let cursor = this.skipTrivia(source, position)
+    const cursor = this.skipTrivia(source, position)
 
     if (QUOTES.has(source[cursor])) {
       return this.recordSpecifier(source, cursor, specifiers)
     }
+
+    return this.scanClauseUntilSpecifier(source, cursor, specifiers)
+  }
+
+  private scanExportClause(
+    source: string,
+    position: number,
+    specifiers: ModuleSpecifier[],
+  ): number {
+    const cursor = this.skipTypeKeyword(
+      source,
+      this.skipTrivia(source, position),
+    )
+
+    if (source[cursor] !== '{' && source[cursor] !== '*') {
+      return cursor
+    }
+
+    return this.scanClauseUntilSpecifier(source, cursor, specifiers)
+  }
+
+  private skipTypeKeyword(source: string, position: number): number {
+    const wordEnd = this.skipIdentifier(source, position)
+
+    if (source.slice(position, wordEnd) !== 'type') {
+      return position
+    }
+
+    return this.skipTrivia(source, wordEnd)
+  }
+
+  private scanClauseUntilSpecifier(
+    source: string,
+    position: number,
+    specifiers: ModuleSpecifier[],
+  ): number {
+    let cursor = position
 
     while (cursor < source.length) {
       if (this.isFromBeforeSpecifier(source, cursor)) {
@@ -101,7 +144,13 @@ export class ModuleSpecifierScanner {
       return position + 1
     }
 
-    return this.skipIdentifier(source, position)
+    const wordEnd = this.skipIdentifier(source, position)
+
+    if (STATEMENT_KEYWORDS.has(source.slice(position, wordEnd))) {
+      return position
+    }
+
+    return wordEnd
   }
 
   private recordSpecifier(

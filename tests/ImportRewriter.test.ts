@@ -248,4 +248,18 @@ const x = 42
     expect(modified).toBe(true)
     expect(content).toBe(`import '@/polyfills/fetch.js'\n`)
   })
+  it('should convert re-exports', () => {
+    const filePath = path.resolve(__dirname, '../src/foo/index.ts')
+    const fileContent = `export { a } from '../utils/a.js'\nexport * from '../utils/b.js'\n`
+
+    const { modified, content } = importRewriter.rewriteImportsInFile(
+      filePath,
+      fileContent,
+    )
+
+    expect(modified).toBe(true)
+    expect(content).toBe(
+      `export { a } from '@/utils/a.js'\nexport * from '@/utils/b.js'\n`,
+    )
+  })
 })

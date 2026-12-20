@@ -42,6 +42,35 @@ describe('ModuleSpecifierScanner', () => {
     expect(specifierValues(source)).toEqual(['./a.js'])
   })
 
+  it.each([
+    ['named', `export { a } from './a.js'`],
+    ['renamed', `export { a as b, c } from './a.js'`],
+    ['default', `export { default } from './a.js'`],
+    ['star', `export * from './a.js'`],
+    ['namespace', `export * as a from './a.js'`],
+    ['type-only', `export type { A } from './a.js'`],
+    ['multi-line', `export {\n  a,\n  b,\n} from './a.js'`],
+  ])('should find a %s re-export', (_, source) => {
+    expect(specifierValues(source)).toEqual(['./a.js'])
+  })
+
+  it.each([
+    ['a local export list', `export { a }`],
+    ['an exported constant', `export const a = './a.js'`],
+    ['a default export', `export default './a.js'`],
+    ['an exported type alias', `export type A = typeof import('./a.js')`],
+    ['an exported function named from', `export function from() {}`],
+    ['an exported class', `export class A {\n  from = './a.js'\n}`],
+  ])('should ignore %s', (_, source) => {
+    expect(specifierValues(source)).toEqual([])
+  })
+
+  it('should find the next statement after a local export list', () => {
+    const source = `export { a }\nimport './b.js'\nexport { c }\nexport { d } from './d.js'\n`
+
+    expect(specifierValues(source)).toEqual(['./b.js', './d.js'])
+  })
+
   it('should find an import with a line comment before from', () => {
     expect(specifierValues(`import a // comment\nfrom './a.js'`)).toEqual([
       './a.js',
