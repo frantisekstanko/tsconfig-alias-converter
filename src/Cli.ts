@@ -6,6 +6,10 @@ export interface CliOutput {
   error(message: string): void
 }
 
+const EXIT_OK = 0
+const EXIT_IMPORTS_NEED_FIXING = 1
+const EXIT_ERROR = 2
+
 const USAGE =
   'Usage: tsconfig-alias-converter <file1> [file2] [...] [--tsconfig=path/to/tsconfig.json] [--write]'
 
@@ -15,7 +19,7 @@ export class Cli {
   run(args: string[]): number {
     if (args.length === 0) {
       this.output.error(USAGE)
-      return 1
+      return EXIT_ERROR
     }
 
     const tsconfigArg = args.find((arg) => arg.startsWith('--tsconfig='))
@@ -37,18 +41,18 @@ export class Cli {
       this.output.log(
         `Fixed imports in ${String(modifiedCount)} of ${String(totalCount)} files`,
       )
-      return 0
+      return EXIT_OK
     }
 
     if (modifiedCount === 0) {
       this.output.log('All imports are correct.')
-      return 0
+      return EXIT_OK
     }
 
     this.output.log(
       `${String(modifiedCount)}/${String(totalCount)} files need fixing (use --write to apply fixes)`,
     )
-    return 1
+    return EXIT_IMPORTS_NEED_FIXING
   }
 
   private expandPatterns(patterns: string[]): string[] {

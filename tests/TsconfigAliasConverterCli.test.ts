@@ -18,7 +18,7 @@ describe('TsconfigAliasConverterCli', () => {
 
     await import('../src/TsconfigAliasConverterCli')
 
-    expect(process.exitCode).toBe(1)
+    expect(process.exitCode).toBe(2)
     expect(errors).toEqual([
       'Usage: tsconfig-alias-converter <file1> [file2] [...] [--tsconfig=path/to/tsconfig.json] [--write]',
     ])

@@ -62,10 +62,10 @@ describe('Cli', () => {
     fs.rmSync(tempDir, { recursive: true, force: true })
   })
 
-  it('should print usage and exit with 1 when no arguments are given', () => {
+  it('should print usage and exit with 2 when no arguments are given', () => {
     const run = runCli([])
 
-    expect(run.exitCode).toBe(1)
+    expect(run.exitCode).toBe(2)
     expect(run.errors).toEqual([
       'Usage: tsconfig-alias-converter <file1> [file2] [...] [--tsconfig=path/to/tsconfig.json] [--write]',
     ])
