@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { FileProcessor } from '../src/FileProcessor'
 import { ImportRewriter } from '../src/ImportRewriter'
 import type { AliasConfiguration } from '../src/TsconfigReader'
