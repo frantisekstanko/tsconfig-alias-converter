@@ -194,4 +194,72 @@ const x = 42
 
     expect(content).toBe(`import { Button } from '@components/Button.js'\n`)
   })
+  it('should convert imports in files with CRLF line endings and keep the line endings', () => {
+    const filePath = path.resolve(__dirname, '../src/foo/bar.ts')
+    const fileContent = `import { a } from '../utils/a.js'\r\nimport { b } from '../utils/b.js'\r\nconst x = 1\r\n`
+
+    const { content } = importRewriter.rewriteImportsInFile(
+      filePath,
+      fileContent,
+    )
+
+    expect(content).toBe(
+      `import { a } from '@/utils/a.js'\r\nimport { b } from '@/utils/b.js'\r\nconst x = 1\r\n`,
+    )
+  })
+
+  it('should convert imports that follow a comment or code', () => {
+    const filePath = path.resolve(__dirname, '../src/foo/bar.ts')
+    const fileContent = `import { a } from '../utils/a.js'\n// note\nimport { b } from '../utils/b.js'\nconst x = 1\nimport { c } from '../utils/c.js'\n`
+
+    const { content } = importRewriter.rewriteImportsInFile(
+      filePath,
+      fileContent,
+    )
+
+    expect(content).toBe(
+      `import { a } from '@/utils/a.js'\n// note\nimport { b } from '@/utils/b.js'\nconst x = 1\nimport { c } from '@/utils/c.js'\n`,
+    )
+  })
+
+  it('should not touch import-like text inside template literals', () => {
+    const filePath = path.resolve(__dirname, '../src/foo/bar.ts')
+    const fileContent =
+      "import { a } from '../utils/a.js'\nconst fixture = `\nimport { b } from '../utils/b.js'\n`\n"
+
+    const { content } = importRewriter.rewriteImportsInFile(
+      filePath,
+      fileContent,
+    )
+
+    expect(content).toBe(
+      "import { a } from '@/utils/a.js'\nconst fixture = `\nimport { b } from '../utils/b.js'\n`\n",
+    )
+  })
+  it('should convert side-effect imports', () => {
+    const filePath = path.resolve(__dirname, '../src/foo/bar.ts')
+    const fileContent = `import '../polyfills/fetch.js'\n`
+
+    const { modified, content } = importRewriter.rewriteImportsInFile(
+      filePath,
+      fileContent,
+    )
+
+    expect(modified).toBe(true)
+    expect(content).toBe(`import '@/polyfills/fetch.js'\n`)
+  })
+  it('should convert re-exports', () => {
+    const filePath = path.resolve(__dirname, '../src/foo/index.ts')
+    const fileContent = `export { a } from '../utils/a.js'\nexport * from '../utils/b.js'\n`
+
+    const { modified, content } = importRewriter.rewriteImportsInFile(
+      filePath,
+      fileContent,
+    )
+
+    expect(modified).toBe(true)
+    expect(content).toBe(
+      `export { a } from '@/utils/a.js'\nexport * from '@/utils/b.js'\n`,
+    )
+  })
 })
