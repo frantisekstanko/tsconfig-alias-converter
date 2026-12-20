@@ -60,6 +60,15 @@ export class Cli {
       return EXIT_ERROR
     }
 
+    try {
+      return this.convert(cliArguments)
+    } catch (error) {
+      this.output.error(`error: ${(error as Error).message}`)
+      return EXIT_ERROR
+    }
+  }
+
+  private convert(cliArguments: CliArguments): number {
     const { modifiedCount, totalCount } = TsconfigAliasConverter.processFiles(
       this.expandPatterns(cliArguments.patterns),
       cliArguments.tsconfigPath,

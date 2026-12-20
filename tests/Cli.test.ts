@@ -242,4 +242,29 @@ describe('Cli', () => {
       `import { helper } from '../utils.js'\n`,
     )
   })
+  it('should report a missing tsconfig on one line with exit code 2', () => {
+    const run = runCli(['src/', '--tsconfig=missing.json'])
+
+    expect(run.exitCode).toBe(2)
+    expect(run.errors).toHaveLength(1)
+    expect(run.errors[0]).toMatch(/^error: ENOENT: .*missing\.json/)
+  })
+
+  it('should report an invalid tsconfig with exit code 2', () => {
+    writeFile('tsconfig.json', `{ "compilerOptions": { paths: {} } }`)
+
+    const run = runCli(['src/'])
+
+    expect(run.exitCode).toBe(2)
+    expect(run.errors).toHaveLength(1)
+    expect(run.errors[0]).toMatch(/^error: .*JSON/)
+  })
+
+  it('should report a file that does not exist with exit code 2', () => {
+    const run = runCli(['src/missing.ts'])
+
+    expect(run.exitCode).toBe(2)
+    expect(run.errors).toHaveLength(1)
+    expect(run.errors[0]).toMatch(/^error: ENOENT: .*missing\.ts/)
+  })
 })
