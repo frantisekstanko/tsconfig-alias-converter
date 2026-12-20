@@ -127,4 +127,129 @@ describe('TsconfigReader', () => {
       { prefix: '@', path: path.join(tempDir, 'src') },
     ])
   })
+  describe('extends', () => {
+    const writeConfig = (relativePath: string, config: object): string => {
+      const configPath = path.join(tempDir, relativePath)
+      fs.mkdirSync(path.dirname(configPath), { recursive: true })
+      fs.writeFileSync(configPath, JSON.stringify(config), 'utf8')
+      return configPath
+    }
+
+    it('should inherit paths, resolved against the directory of the config that defines them', () => {
+      writeConfig('configs/base.json', {
+        compilerOptions: { paths: { '@/*': ['../src/*'] } },
+      })
+      writeConfig('tsconfig.json', { extends: './configs/base.json' })
+
+      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
+        { prefix: '@', path: path.join(tempDir, 'src') },
+      ])
+    })
+
+    it('should let the extending config replace inherited paths entirely', () => {
+      writeConfig('base.json', {
+        compilerOptions: { paths: { '@base/*': ['base/*'] } },
+      })
+      writeConfig('tsconfig.json', {
+        extends: './base.json',
+        compilerOptions: { paths: { '@/*': ['src/*'] } },
+      })
+
+      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
+        { prefix: '@', path: path.join(tempDir, 'src') },
+      ])
+    })
+
+    it('should resolve paths against an inherited baseUrl relative to the config that defines it', () => {
+      writeConfig('configs/base.json', {
+        compilerOptions: { baseUrl: '../src' },
+      })
+      writeConfig('tsconfig.json', {
+        extends: './configs/base.json',
+        compilerOptions: { paths: { '@/*': ['*'] } },
+      })
+
+      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
+        { prefix: '@', path: path.join(tempDir, 'src') },
+      ])
+    })
+
+    it('should let the extending config override an inherited baseUrl', () => {
+      writeConfig('base.json', {
+        compilerOptions: { baseUrl: './base', paths: { '@/*': ['*'] } },
+      })
+      writeConfig('tsconfig.json', {
+        extends: './base.json',
+        compilerOptions: { baseUrl: './src' },
+      })
+
+      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
+        { prefix: '@', path: path.join(tempDir, 'src') },
+      ])
+    })
+
+    it('should follow a chain of extended configs', () => {
+      writeConfig('configs/root.json', {
+        compilerOptions: { paths: { '@/*': ['../src/*'] } },
+      })
+      writeConfig('configs/middle.json', { extends: './root.json' })
+      writeConfig('tsconfig.json', { extends: './configs/middle.json' })
+
+      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
+        { prefix: '@', path: path.join(tempDir, 'src') },
+      ])
+    })
+
+    it('should add the .json extension when the extended path omits it', () => {
+      writeConfig('base.json', {
+        compilerOptions: { paths: { '@/*': ['src/*'] } },
+      })
+      writeConfig('tsconfig.json', { extends: './base' })
+
+      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
+        { prefix: '@', path: path.join(tempDir, 'src') },
+      ])
+    })
+
+    it('should follow an absolute extended path', () => {
+      const basePath = writeConfig('configs/base.json', {
+        compilerOptions: { paths: { '@/*': ['../src/*'] } },
+      })
+      writeConfig('tsconfig.json', { extends: basePath })
+
+      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
+        { prefix: '@', path: path.join(tempDir, 'src') },
+      ])
+    })
+
+    it('should ignore an extended package', () => {
+      writeConfig('tsconfig.json', {
+        extends: '@tsconfig/strictest/tsconfig.json',
+        compilerOptions: { paths: { '@/*': ['src/*'] } },
+      })
+
+      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
+        { prefix: '@', path: path.join(tempDir, 'src') },
+      ])
+    })
+
+    it('should report an extended config that does not exist', () => {
+      writeConfig('tsconfig.json', { extends: './missing.json' })
+
+      expect(() =>
+        TsconfigReader.readAliasConfigurations(tsconfigPath),
+      ).toThrow(`Cannot find "./missing.json" extended by ${tsconfigPath}`)
+    })
+
+    it('should report circular extends', () => {
+      writeConfig('a.json', { extends: './tsconfig.json' })
+      writeConfig('tsconfig.json', { extends: './a.json' })
+
+      expect(() =>
+        TsconfigReader.readAliasConfigurations(tsconfigPath),
+      ).toThrow(
+        `Circular extends: ${tsconfigPath} -> ${path.join(tempDir, 'a.json')} -> ${tsconfigPath}`,
+      )
+    })
+  })
 })
