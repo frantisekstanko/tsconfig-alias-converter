@@ -11,6 +11,10 @@ describe('JsoncParser', () => {
     })
   })
 
+  it('should ignore a leading byte order mark', () => {
+    expect(parser.parse('\uFEFF{ "a": 1 }')).toEqual({ a: 1 })
+  })
+
   it('should ignore line comments', () => {
     expect(parser.parse(`{\n  // comment\n  "a": 1 // trailing\n}`)).toEqual({
       a: 1,

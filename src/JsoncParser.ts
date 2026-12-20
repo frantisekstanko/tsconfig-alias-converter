@@ -1,5 +1,6 @@
 const WHITESPACE = /\s/
 const CLOSING_BRACKETS = new Set(['}', ']'])
+const BYTE_ORDER_MARK = '\uFEFF'
 
 export class JsoncParser {
   parse(text: string): unknown {
@@ -8,7 +9,7 @@ export class JsoncParser {
 
   private toJson(text: string): string {
     let json = ''
-    let position = 0
+    let position = text.startsWith(BYTE_ORDER_MARK) ? 1 : 0
 
     while (position < text.length) {
       const afterComment = this.skipComment(text, position)
