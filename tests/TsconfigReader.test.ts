@@ -239,15 +239,58 @@ describe('TsconfigReader', () => {
       ])
     })
 
-    it('should ignore an extended package', () => {
-      writeConfig('tsconfig.json', {
-        extends: '@tsconfig/strictest/tsconfig.json',
-        compilerOptions: { paths: { '@/*': ['src/*'] } },
+    describe('from a package', () => {
+      const packageAlias = (packageDirectory: string): object[] => [
+        {
+          prefix: '@shared',
+          path: path.join(tempDir, 'node_modules', packageDirectory, 'src'),
+        },
+      ]
+
+      const sharedPaths = {
+        compilerOptions: { paths: { '@shared/*': ['src/*'] } },
+      }
+
+      it('should follow a file inside a scoped package', () => {
+        writeConfig('node_modules/@scope/base/tsconfig.json', sharedPaths)
+        writeConfig('tsconfig.json', {
+          extends: '@scope/base/tsconfig.json',
+        })
+
+        expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual(
+          packageAlias('@scope/base'),
+        )
       })
 
-      expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual([
-        { prefix: '@', path: path.join(tempDir, 'src') },
-      ])
+      it('should follow the tsconfig.json at the root of a package', () => {
+        writeConfig('node_modules/shared-config/tsconfig.json', sharedPaths)
+        writeConfig('tsconfig.json', { extends: 'shared-config' })
+
+        expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual(
+          packageAlias('shared-config'),
+        )
+      })
+
+      it('should add the .json extension to a file inside a package', () => {
+        writeConfig('node_modules/shared-config/strict.json', sharedPaths)
+        writeConfig('tsconfig.json', { extends: 'shared-config/strict' })
+
+        expect(TsconfigReader.readAliasConfigurations(tsconfigPath)).toEqual(
+          packageAlias('shared-config'),
+        )
+      })
+
+      it('should report a package that cannot be found', () => {
+        writeConfig('tsconfig.json', {
+          extends: 'no-such-tsconfig-package/tsconfig.json',
+        })
+
+        expect(() =>
+          TsconfigReader.readAliasConfigurations(tsconfigPath),
+        ).toThrow(
+          `Cannot find "no-such-tsconfig-package/tsconfig.json" extended by ${tsconfigPath}`,
+        )
+      })
     })
 
     it('should report an extended config that does not exist', () => {

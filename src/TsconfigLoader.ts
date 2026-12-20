@@ -1,4 +1,5 @@
 import * as fs from 'node:fs'
+import { createRequire } from 'node:module'
 import * as path from 'node:path'
 import { JsoncParser } from './JsoncParser.js'
 
@@ -75,13 +76,10 @@ export class TsconfigLoader {
     configPath: string,
     chain: string[],
   ): InheritedOptions {
-    const extendedPath = this.resolveExtended(specifier, configPath)
-
-    if (extendedPath === undefined) {
-      return {}
-    }
-
-    return this.loadWithExtended(extendedPath, chain)
+    return this.loadWithExtended(
+      this.resolveExtended(specifier, configPath),
+      chain,
+    )
   }
 
   private ownOptions(
@@ -103,24 +101,47 @@ export class TsconfigLoader {
     return options
   }
 
-  private resolveExtended(
-    specifier: string,
-    configPath: string,
-  ): string | undefined {
-    if (!this.isPathSpecifier(specifier)) {
-      return undefined
-    }
-
-    const candidate = path.resolve(path.dirname(configPath), specifier)
-    const extendedPath = [candidate, `${candidate}.json`].find((file) =>
-      this.isFile(file),
-    )
+  private resolveExtended(specifier: string, configPath: string): string {
+    const extendedPath = this.isPathSpecifier(specifier)
+      ? this.resolveFile(specifier, configPath)
+      : this.resolvePackageFile(specifier, configPath)
 
     if (extendedPath === undefined) {
       throw new Error(`Cannot find "${specifier}" extended by ${configPath}`)
     }
 
     return extendedPath
+  }
+
+  private resolveFile(
+    specifier: string,
+    configPath: string,
+  ): string | undefined {
+    const candidate = path.resolve(path.dirname(configPath), specifier)
+
+    return [candidate, `${candidate}.json`].find((file) => this.isFile(file))
+  }
+
+  private resolvePackageFile(
+    specifier: string,
+    configPath: string,
+  ): string | undefined {
+    const requireFromConfig = createRequire(configPath)
+    const candidates = [
+      ...(specifier.endsWith('.json') ? [specifier] : []),
+      `${specifier}.json`,
+      `${specifier}/tsconfig.json`,
+    ]
+
+    for (const candidate of candidates) {
+      try {
+        return requireFromConfig.resolve(candidate)
+      } catch {
+        continue
+      }
+    }
+
+    return undefined
   }
 
   private isPathSpecifier(specifier: string): boolean {
